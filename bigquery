@@ -1,0 +1,43 @@
+WITH base_events AS (
+  SELECT
+    user_pseudo_id,
+    event_timestamp,
+    event_name,
+    -- Attribution logic: Carry the campaign name forward to events that don't have it
+    LAST_VALUE(collected_traffic_source.manual_campaign_name IGNORE NULLS) 
+      OVER (PARTITION BY user_pseudo_id ORDER BY event_timestamp ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_campaign,
+    LAST_VALUE(collected_traffic_source.manual_source IGNORE NULLS) 
+      OVER (PARTITION BY user_pseudo_id ORDER BY event_timestamp ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_source,
+    LAST_VALUE(collected_traffic_source.manual_medium IGNORE NULLS) 
+      OVER (PARTITION BY user_pseudo_id ORDER BY event_timestamp ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_medium
+  FROM
+    `scalo-labs-testing.analytics_12345678.events_intraday_*`
+)
+
+SELECT
+  -- 1. Hour of the Day (UAE Time)
+  FORMAT_TIMESTAMP('%H', TIMESTAMP_MICROS(event_timestamp), 'Asia/Dubai') AS hour_of_day,
+  
+  -- 2. Dimensions
+  session_campaign AS campaign,
+  session_source AS source,
+  session_medium AS medium,
+
+  -- 3. Metrics
+  -- Total unique users who visited
+  COUNT(DISTINCT user_pseudo_id) AS unique_total_users,
+  
+  -- Total page views (all occurrences)
+  COUNTIF(event_name = 'page_view') AS total_page_views,
+  
+  -- Unique Users who triggered 'connect_wallet' (Max 1 per User ID)
+  COUNT(DISTINCT IF(event_name = 'connect_wallet', user_pseudo_id, NULL)) AS unique_users_connect_wallet
+
+FROM
+  base_events
+WHERE
+  LOWER(session_campaign) LIKE '%acquire%'
+GROUP BY
+  1, 2, 3, 4
+ORDER BY
+  hour_of_day DESC
