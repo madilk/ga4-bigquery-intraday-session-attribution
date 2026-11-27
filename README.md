@@ -5,7 +5,7 @@ This project provides a production-ready BigQuery SQL script for monitoring **GA
 
 ## 🚀 Features
 * **UAE Timezone Alignment:** Timestamps are converted to `Asia/Dubai` for local business reporting.
-* **Session-Scoped Attribution:** Uses a "Last Non-Direct" logic via Window Functions (`LAST_VALUE`) to ensure conversion events are correctly attributed to the landing campaign.
+* **Session-Scoped Attribution:** Uses first-touch session attribution via Window Functions (`FIRST_VALUE`) to ensure conversion events are correctly attributed to the landing campaign.
 * **Unique User Conversions:** Implements strict `COUNT(DISTINCT)` logic to track unique wallet connections per user ID.
 * **Modern Schema:** Utilizes the `collected_traffic_source` record for cleaner, more efficient traffic analysis.
 
